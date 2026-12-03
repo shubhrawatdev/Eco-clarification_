@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>PLAS-STICK · The Story + Hands-on Lab</title>
+<style>
+:root{color-scheme:dark;--ink:#F8FAFC;--amber:#f59e0b;--aqua:#38BDF8;--green:#10B981;--pad:max(20px,env(safe-area-inset-left,0px));box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:#050A18;color:var(--ink);font-family:"Helvetica Neue",Arial,"Noto Sans Devanagari",system-ui,sans-serif;overflow-x:hidden}
+button{font:inherit;cursor:pointer;color:inherit}
+#spacer{height:800vh}
+#stage{position:fixed;inset:0;z-index:1;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#rays{position:absolute;inset:-60%;background:conic-gradient(from 0deg at 70% 36%,transparent 0 8%,rgba(255,225,160,.3) 10% 12%,transparent 14% 24%,rgba(255,225,160,.22) 26% 28%,transparent 30% 46%,rgba(255,225,160,.2) 48% 50%,transparent 52% 100%);mix-blend-mode:screen;animation:spin 50s linear infinite;opacity:var(--ro,0);pointer-events:none}
+@keyframes spin{to{transform:rotate(360deg)}}
+#wipe{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(100deg,transparent 25%,rgba(56,189,248,.5) 50%,transparent 75%);transform:translateX(-130%)}
+#wipe.go{animation:wp .95s cubic-bezier(.6,.1,.3,1)}
+@keyframes wp{to{transform:translateX(130%)}}
+#ghost{position:absolute;right:calc(var(--pad) - 2vw);top:50%;font-family:Impact,Arial,sans-serif;font-size:min(46vw,62vh);line-height:1;color:transparent;-webkit-text-stroke:2px rgba(248,250,252,.14);pointer-events:none;transform:translateY(-50%)}
+#hud{position:absolute;inset:0;pointer-events:none;padding:calc(16px + env(safe-area-inset-top,0px)) var(--pad) calc(16px + env(safe-area-inset-bottom,0px))}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.7rem;letter-spacing:.18em;font-weight:700;pointer-events:auto}
+.top .r{display:flex;gap:6px;align-items:center}
+.pill{background:rgba(5,10,24,.6);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(248,250,252,.35);padding:7px 11px;border-radius:99px;font-weight:800;font-size:.74rem;letter-spacing:.04em}
+.pill.on{background:var(--green);border-color:var(--green);color:#04130d}
+.pill.hot{background:var(--amber);border-color:var(--amber);color:#1b0f02}
+.fab .hot.pulse{animation:pl 1.2s infinite}@keyframes pl{50%{transform:scale(1.08);box-shadow:0 0 18px var(--amber)}}
+#orb{position:fixed;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:40;width:56px;height:56px;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#bff0ff,#06B6D4 55%,#0e7490);box-shadow:0 0 0 0 rgba(56,189,248,.6);animation:orb 2.4s infinite;font-size:1.4rem}
+#orb.talk{animation:orbt .5s infinite}@keyframes orb{70%{box-shadow:0 0 0 16px rgba(56,189,248,0)}}@keyframes orbt{50%{transform:scale(1.18)}}
+#res{display:none;margin-top:10px;background:rgba(248,250,252,.06);border:1px solid rgba(248,250,252,.2);border-radius:18px;padding:14px}
+#res .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:10px 0}#res .g div{background:rgba(5,10,24,.6);border-radius:12px;padding:8px 10px;font-size:.74rem;color:#9fb0c8}#res b{display:block;font-size:1.3rem;color:var(--aqua)}
+#res input{width:80px;background:rgba(248,250,252,.1);border:1px solid rgba(248,250,252,.3);color:#fff;border-radius:8px;padding:5px}
+.fab{position:absolute;left:var(--pad);top:calc(62px + env(safe-area-inset-top,0px));display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto}
+#kick{position:absolute;left:var(--pad);bottom:46vh;font-size:.78rem;letter-spacing:.2em;font-weight:800;color:var(--amber);max-width:70vw}
+#title{position:absolute;left:var(--pad);right:var(--pad);bottom:calc(16vh + 20px);max-width:min(760px,62vw);font-family:Impact,"Arial Narrow Bold",Arial,"Noto Sans Devanagari",sans-serif;text-transform:uppercase;font-size:clamp(2.4rem,8.6vw,6.8rem);line-height:.95;text-shadow:0 6px 40px rgba(0,0,0,.45);perspective:800px}
+#title span,#kick{display:inline-block;opacity:0;transform:translateY(50px) rotateX(70deg) scale(1.15);filter:blur(12px);transition:opacity .8s,transform .95s cubic-bezier(.2,.8,.2,1),filter .8s}
+#title span{margin-right:.2em}
+#title.in span,#kick.in{opacity:1;transform:none;filter:none}
+#sub{position:absolute;left:50%;bottom:calc(46px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:min(92vw,660px);text-align:center;font-size:clamp(.9rem,2.4vw,1.15rem);font-weight:700;background:rgba(5,10,24,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:9px 20px;border-radius:12px;transition:opacity .35s,transform .35s}
+#sub.out{opacity:0;transform:translate(-50%,10px)}
+#note{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0px));text-align:center;font-size:.62rem;opacity:.6;padding:0 16px}
+#idx{position:absolute;right:var(--pad);top:50%;transform:translateY(-50%);display:grid;gap:8px;pointer-events:auto;text-align:right}
+#idx b{font-size:.6rem;letter-spacing:.2em;opacity:.7}
+#idx button{background:none;border:0;font-size:.78rem;font-weight:800;opacity:.4;padding:1px 0;transition:opacity .3s,transform .3s}
+#idx button.on{opacity:1;color:var(--amber);transform:translateX(-6px)}
+#bar{position:absolute;left:0;top:0;height:3px;width:0;background:linear-gradient(90deg,var(--green),var(--aqua));z-index:5}
+#toast{position:fixed;left:50%;top:calc(110px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:60;background:rgba(5,10,24,.85);border:1px solid var(--aqua);padding:8px 16px;border-radius:99px;font-size:.85rem;opacity:0;transition:opacity .3s;pointer-events:none}
+#toast.show{opacity:1}
+#mist{position:fixed;inset:0;z-index:50;background:radial-gradient(circle at 50% 55%,#e8f3fb,#9fb6c9 60%,#5b7184);display:grid;place-items:center;text-align:center;color:#0F172A;padding:24px;transition:opacity 1.4s,visibility 0s 1.4s}
+#mist.go{opacity:0;visibility:hidden}
+#mist h1{font-family:Impact,Arial,sans-serif;font-size:clamp(2.6rem,10vw,5rem);letter-spacing:.02em;color:#064e3b}
+#mist p{max-width:420px;margin:8px auto 18px;font-weight:700}
+.row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:8px 0}
+.m{background:#0F172A;color:#fff;border:0;padding:12px 20px;border-radius:99px;font-weight:800}
+.m.o{background:transparent;color:#0F172A;border:2px solid #0F172A}
+.m.sel{background:#10B981;color:#04130d}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(5,10,24,.96);display:none;overflow:auto;padding:calc(14px + env(safe-area-inset-top,0px)) 4vw calc(24px + env(safe-area-inset-bottom,0px))}
+.ov.open{display:block}
+.ov .in{max-width:760px;margin:0 auto}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.hd h2{font-family:Impact,Arial,"Noto Sans Devanagari",sans-serif;text-transform:uppercase;font-size:clamp(1.4rem,4vw,2.2rem)}
+#lcv{position:relative;inset:auto;width:100%;height:auto;aspect-ratio:640/420;display:block;border-radius:18px;touch-action:none;background:#cfeeff;margin-top:8px}
+#pips{display:flex;gap:6px;margin:8px 0}
+#pips i{flex:1;height:6px;border-radius:9px;background:rgba(248,250,252,.18)}#pips i.ok{background:var(--green)}#pips i.on{background:var(--aqua)}
+#lt{font-weight:800;font-size:1.2rem;color:var(--amber);margin-top:8px}
+#li{font-size:1.02rem;line-height:1.5;margin:4px 0 8px;min-height:3em}
+.pb{height:8px;background:rgba(248,250,252,.15);border-radius:9px;overflow:hidden}.pb i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--green),var(--aqua))}
+#cmsgs{display:grid;gap:10px;margin:14px 0;max-height:48vh;overflow:auto}
+.bb{padding:10px 14px;border-radius:16px;max-width:88%;line-height:1.5;white-space:pre-wrap}
+.bb.u{justify-self:end;background:#0e7490}.bb.a{justify-self:start;background:rgba(248,250,252,.1)}
+.crow{display:flex;gap:8px}
+.crow input{flex:1;min-width:0;background:rgba(248,250,252,.08);border:1px solid rgba(248,250,252,.3);color:#fff;border-radius:99px;padding:12px 16px;font:inherit}
+@media(max-width:700px){#idx{display:none}#title{max-width:100%;bottom:calc(18vh + 40px)}#kick{bottom:calc(18vh + 40px + 34vw)}.top>span{display:none}}
+@media(prefers-reduced-motion:reduce){#title span,#kick{transition:none;filter:none}#rays{animation:none}#wipe.go{animation:none}}
+</style>
+</head>
+<body>
+<div id="spacer"></div>
+<div id="stage">
+<canvas id="c"></canvas>
+<div id="rays"></div><div id="ghost">01</div><div id="wipe"></div><div id="bar"></div>
+<div id="hud">
+ <div class="top"><span>PLAS-STICK</span><div class="r"><button class="pill" data-l="en">EN</button><button class="pill" data-l="hi">हिं</button><button class="pill" data-l="pa">पहाड़ी</button><button class="pill" id="vo">🔊</button><button class="pill" id="mic">🎤</button></div></div>
+ <div class="fab"><button class="pill hot" id="oLab"></button><button class="pill" id="oRs"></button><button class="pill" id="feB"></button></div>
+ <div id="kick"></div><div id="title"></div><div id="sub"></div>
+ <nav id="idx"></nav>
+ <div id="note"></div>
+</div>
+</div>
+<div id="toast"></div>
+<button id="orb" aria-label="Voice assistant">🎙️</button>
+<div id="mist"><div><h1>PLAS-STICK</h1><p id="mp"></p>
+<div class="row"><button class="m sel" data-l="en">English</button><button class="m o" data-l="hi">हिन्दी</button><button class="m o" data-l="pa">पहाड़ी</button></div>
+<div class="row"><button class="m" id="go1"></button><button class="m o" id="go0"></button></div></div></div>
+
+<div class="ov" id="labOv" role="dialog"><div class="in">
+ <div class="hd"><h2 id="lh"></h2><div class="r" style="display:flex;gap:6px"><button class="pill" id="lvo">🔊</button><button class="pill" id="lsk"></button><button class="pill" id="lx"></button></div></div>
+ <div id="pips"></div>
+ <canvas id="lcv" width="640" height="420"></canvas>
+ <div id="lt"></div><div id="li"></div><div class="pb"><i id="lp"></i></div>
+ <div id="res"><h2 id="resT" style="font-size:1.2rem"></h2><div class="g"><div><span id="sb"></span><b id="vb">0</b></div><div><span id="sa"></span><b id="va">0</b></div><div><span id="sr"></span><b id="vr">0%</b></div><div><span id="sc"></span><b id="vc">0%</b></div></div><p><span id="sk"></span> <b id="vk" style="color:var(--amber)"></b></p><p style="margin:6px 0"><label><span id="p1"></span> <input id="c1" type="number" value="40"></label> <label id="p2w"><span id="p2"></span> <input id="c2" type="number" value="80"></label></p><p id="kn" style="font-size:.74rem;color:#9fb0c8"></p><p id="sf" style="margin:8px 0;font-weight:700"></p><div class="row" style="display:flex;gap:8px;flex-wrap:wrap"><button class="pill hot" id="rp"></button><button class="pill" id="bk"></button></div></div>
+</div></div>
+<div class="ov" id="chatOv" role="dialog"><div class="in">
+ <div class="hd"><h2 id="ch"></h2><button class="pill" id="cx"></button></div>
+ <div id="cmsgs"></div>
+ <div class="crow"><input id="cin" autocomplete="off"><button class="pill" id="cmic">🎤</button><button class="pill hot" id="csend">➤</button></div>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),RM=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const DATA={
+en:[["A family at home","No filter. No choice.",["They store drinking water in plastic containers. Expensive filters are out of reach.","Every day, it is the only water they have."]],
+["The hidden threat","Invisible plastic",["Tiny microplastics and impurities slip into every glass.","The family kept falling sick, and costly medicines and hospital bills ate up their savings."]],
+["Then came a jugaad","PLAS-STICK",["A budget-friendly, natural idea: tamarind seed powder⟦iron⟧, fine iron powder⟦/iron⟧ and a magnet.","Everyday ingredients replace expensive filters."]],
+["01 · Powder","Seeds to powder",["Sun-dry the seeds, roast them lightly, grind to a fine dry powder.","No dough. Just dry powder."]],
+["02 · Sprinkle & stir","Tiny balls",["Sprinkle the powder straight onto the water and stir.","Its natural mucilage binds microplastics into small balls on the surface."]],
+["03 · Magnet","Lift them out",["⟦iron⟧Fine iron powder binds to the balls. ⟦/iron⟧A strong magnet pulls the balls out.","Clean water is left behind."]],
+["04 · Healthy future","Clean & healthy",["Strain and pour: clear water, with no electricity.","The family is healthy again and saves on medicines."]],
+["The impact","Clean water for all",["Low-cost. Zero electricity. Eco-friendly. Supports UN SDG 6.","Now try it yourself in the lab!"]]],
+hi:[["घर का एक परिवार","न फ़िल्टर, न विकल्प",["वे पीने का पानी प्लास्टिक के डिब्बों में रखते हैं। महँगे फ़िल्टर उनकी पहुँच से बाहर हैं।","रोज़ यही उनका एकमात्र पानी है।"]],
+["छिपा खतरा","अदृश्य प्लास्टिक",["माइक्रोप्लास्टिक और गंदगी हर गिलास में पहुँच जाती है।","परिवार बार-बार बीमार पड़ा, और महँगी दवाइयों व अस्पताल के खर्च ने बचत खा ली।"]],
+["फिर आया जुगाड़","प्लास-स्टिक",["सस्ता, प्राकृतिक तरीका: इमली के बीज का पाउडर⟦iron⟧, बारीक लोहे का चूरा⟦/iron⟧ और एक चुंबक।","रोज़ की चीज़ें महँगे फ़िल्टर की जगह लेती हैं।"]],
+["01 · पाउडर","बीज से पाउडर",["बीज धूप में सुखाएँ, हल्का भूनें, बारीक सूखा पाउडर पीसें।","आटा नहीं गूँथना। बस सूखा पाउडर।"]],
+["02 · छिड़को और घुमाओ","नन्हीं गोलियाँ",["पाउडर सीधे पानी पर छिड़कें और घुमाएँ।","इसका प्राकृतिक चिपचिपा पदार्थ माइक्रोप्लास्टिक को सतह पर छोटी गोलियों में बाँध देता है।"]],
+["03 · चुंबक","बाहर निकालो",["⟦iron⟧बारीक लोहे का चूरा गोलियों से चिपक जाता है। ⟦/iron⟧मज़बूत चुंबक गोलियों को बाहर खींच लेता है।","पीछे साफ़ पानी बचता है।"]],
+["04 · स्वस्थ भविष्य","साफ़ और स्वस्थ",["छानकर डालें: साफ़ पानी, बिना बिजली के।","परिवार फिर स्वस्थ है और दवाइयों का खर्च बचा।"]],
+["असर","सबके लिए साफ़ पानी",["सस्ता। बिना बिजली। पर्यावरण-मित्र। UN SDG 6 का साथ।","अब लैब में खुद करके देखें!"]]],
+pa:[["घौर कु एक परिवार","ना फ़िल्टर, ना चारू",["वो पीण कु पाणी प्लास्टिक का डब्बों मा धरदा। मंहगा फ़िल्टर वों की पहुँच से बैर छन।","रोज़ यीं वों कु एकमात्र पाणी च।"]],
+["लुक्यूं खतरा","नि दिखण वाळु प्लास्टिक",["माइक्रोप्लास्टिक अर गंदगी हर गिलास मा पौंछि जांदी।","परिवार बार-बार बिमार पड़्यो, अर मंहगी दवै अर अस्पताल का खर्चा न बचत खै दे।"]],
+["फिर आई जुगाड़","प्लास-स्टिक",["सस्तु, कुदरती तरीका: इमली का बीज कु पौडर⟦iron⟧, बारीक लोहा कु चूरा⟦/iron⟧ अर एक चुंबक।","रोज़ कि चीज़ मंहगा फ़िल्टर की जगा ल्हींदी।"]],
+["01 · पौडर","बीज बटि पौडर",["बीज घाम मा सुखावा, हल्कू भुणा, बारीक सूखु पौडर पिसा।","आटु नि गूंदणु। बस सूखु पौडर।"]],
+["02 · छिड़कावा अर घुमावा","नानी गोळी",["पौडर सीधा पाणी पर छिड़कावा अर घुमावा।","यैकु कुदरती चिपचिपु पदार्थ माइक्रोप्लास्टिक तैं ऊपर नानी गोळी मा बांधद।"]],
+["03 · चुंबक","बैर निकाळा",["⟦iron⟧बारीक लोहा कु चूरा गोळी सि चिपकद। ⟦/iron⟧मजबूत चुंबक गोळी तैं बैर खैंचद।","पिछनै साफ़ पाणी रैंद।"]],
+["04 · भलु भविष्य","साफ़ अर भलु",["छाणी की डाळा: साफ़ पाणी, बिना बिजली का।","परिवार फिर भलु च अर दवै कु खर्च बच्यो।"]],
+["असर","सब्यूं खुणि साफ़ पाणी",["सस्तु। बिना बिजली। कुदरत का दोस्त। SDG 6 कु साथ।","अब लैब मा खुद कैर्की देखा!"]]]};
+const LAB={
+en:[["Collect seeds","Swipe your finger over the tamarind seeds on the ground to collect them in the basket."],["Sun-dry","Drag each seed from the basket onto the sand tray. The sun dries them."],["Roast","Stir the seeds in the pan! Drag your finger round and round. Don't let them burn."],["Grind","Hold the pestle and move it in circles to grind the seeds into fine powder."],["Contaminate the water","Drag the sand jar and the plastic bottle over the beaker. Press and hold to pour."],["Add the powder","Drag the powder over the water and hold to sprinkle. Then swipe in circles on the water to stir."],["Add iron powder","Drag the iron powder over the water and hold to sprinkle. Swipe in circles to mix."],["Magnetic extraction","Drag the magnet beside or over the water. The balls follow it. Lift them out."],["Strain & pour","Drag the beaker to the right to pour the water through the strainer."]],
+hi:[["बीज इकट्ठा करो","ज़मीन पर पड़े इमली के बीजों पर उँगली फिराओ, वे टोकरी में आ जाएँगे।"],["धूप में सुखाओ","टोकरी से हर बीज उठाकर रेत की ट्रे पर रखो। धूप उन्हें सुखाएगी।"],["भूनो","कड़ाही में बीज चलाओ! उँगली गोल-गोल घुमाओ। जलने मत दो।"],["पीसो","मूसल पकड़ो और गोल-गोल घुमाकर बीजों का बारीक पाउडर बनाओ।"],["पानी गंदा करो","रेत का डिब्बा और प्लास्टिक की बोतल बीकर के ऊपर ले जाओ। दबाकर रखो, गिरेगा।"],["पाउडर डालो","पाउडर को पानी के ऊपर ले जाकर दबाओ, छिड़केगा। फिर पानी पर गोल-गोल उँगली घुमाकर चलाओ।"],["लोहे का चूरा डालो","लोहे का चूरा पानी के ऊपर दबाकर छिड़को। गोल-गोल घुमाकर मिलाओ।"],["चुंबक से निकालो","चुंबक को पानी के ऊपर या बगल में घुमाओ। गोलियाँ उसके पीछे आएँगी। उन्हें ऊपर उठाओ।"],["छानो और डालो","बीकर को दाएँ खींचो, पानी छन्नी से गिलास में जाएगा।"]],
+pa:[["बीज कट्ठा करा","भ्वीं पर पड़्यां इमली का बीज पर अंगुळी फिरावा, ऊं टोकरी मा ऐ जाला।"],["घाम मा सुखावा","टोकरी बटि हर बीज उठै की रेत की ट्रे पर धरा। घाम वों तैं सुखाळु।"],["भुणा","कड़ै मा बीज चलावा! अंगुळी गोळ-गोळ घुमावा। जळण नि दीण।"],["पिसा","मूसळ पकड़ा अर गोळ-गोळ घुमै की बीज कु बारीक पौडर बणावा।"],["पाणी गंदु करा","रेत कु डब्बु अर प्लास्टिक की बोतल बीकर का ऊपर लिजावा। दबै की रखा, पड़ळु।"],["पौडर डाळा","पौडर तैं पाणी का ऊपर लिजै की दबावा, छिड़कळु। फिर पाणी पर गोळ-गोळ अंगुळी घुमै की चलावा।"],["लोहा कु चूरा डाळा","लोहा कु चूरा पाणी का ऊपर दबै की छिड़कावा। गोळ-गोळ घुमै की मिलावा।"],["चुंबक सि निकाळा","चुंबक तैं पाणी का ऊपर या बगल मा घुमावा। गोळी वैका पिछनै आळी। वों तैं ऊपर उठावा।"],["छाणा अर डाळा","बीकर तैं दैंणी तरफ खैंचा, पाणी छलनी बटि गिलास मा जालू।"]]};
+const UI={
+en:{lab:"🧪 Enter the Lab",rs:"↺ Restart",fe:"🧲 Iron powder",note:"Illustrative story. Educational prototype: not a certified drinking-water treatment without proper testing.",intro:"A story of clean water, and a lab you can play with your own hands.",v1:"▶ Start with voice",v0:"Start without voice",skip:"Skip step",try:"Try it yourself ▶",close:"Close ✕",lh:"Interactive Lab",ch:"Voice assistant",ph:"Ask here…",pre:"Fast-forward preview: the whole process in seconds.",your:"Your turn!",res:"Results",before:"Microplastics before",after:"Microplastics after",red:"Removed",clar:"Water clarity",cost:"Estimated cost per litre",costn:"Example prices and an assumed dose of 1 g powder (+0.5 g iron) per litre. Edit with your local prices.",safe:"Simulation only. Real water must be tested before drinking.",replay:"↻ Replay lab",back:"Back to story",p1:"Seed powder ₹/kg",p2:"Iron powder ₹/kg",noir:"Tip: add iron powder first, so the magnet can catch the balls.",err:"Sorry, I could not answer now.",unavail:"The assistant is not available here.",mul:"Heard"},
+hi:{lab:"🧪 लैब में जाओ",rs:"↺ फिर से",fe:"🧲 लोहे का चूरा",note:"काल्पनिक कहानी। शैक्षिक प्रोटोटाइप: बिना सही जाँच के पीने के पानी का प्रमाणित उपचार नहीं।",intro:"साफ़ पानी की कहानी, और एक लैब जो आप अपने हाथों से खेलें।",v1:"▶ आवाज़ के साथ शुरू करें",v0:"बिना आवाज़ शुरू करें",skip:"चरण छोड़ो",try:"खुद करके देखो ▶",close:"बंद ✕",lh:"इंटरैक्टिव लैब",ch:"आवाज़ सहायक",ph:"यहाँ पूछो…",pre:"तेज़ झलक: पूरी प्रक्रिया कुछ सेकंड में।",your:"अब आपकी बारी!",res:"नतीजे",before:"पहले माइक्रोप्लास्टिक",after:"बाद में माइक्रोप्लास्टिक",red:"हटा",clar:"पानी की स्पष्टता",cost:"अनुमानित खर्च प्रति लीटर",costn:"उदाहरण कीमतें और प्रति लीटर 1 ग्राम पाउडर (+0.5 ग्राम लोहा) की मान्य मात्रा। अपनी कीमतें डालें।",safe:"केवल सिमुलेशन। पीने से पहले असली पानी की जाँच ज़रूरी है।",replay:"↻ लैब फिर खेलें",back:"कहानी पर लौटें",p1:"बीज पाउडर ₹/किलो",p2:"लोहे का चूरा ₹/किलो",noir:"सुझाव: पहले लोहे का चूरा डालें, तभी चुंबक गोलियाँ पकड़ेगा।",err:"माफ़ करें, अभी जवाब नहीं दे पाया।",unavail:"यहाँ सहायक उपलब्ध नहीं है।",mul:"सुना"},
+pa:{lab:"🧪 लैब मा जावा",rs:"↺ फिर सि",fe:"🧲 लोहा कु चूरा",note:"काल्पनिक कहानी। शैक्षिक प्रोटोटाइप: बिना जाँच का पीण का पाणी कु प्रमाणित उपचार नि च।",intro:"साफ़ पाणी की कहानी, अर एक लैब जु अपणा हाथों सि खेला।",v1:"▶ आवाज़ का साथ शुरू करा",v0:"बिना आवाज़ शुरू करा",skip:"चरण छोड़ा",try:"खुद कैर्की देखा ▶",close:"बंद ✕",lh:"इंटरैक्टिव लैब",ch:"आवाज़ सहायक",ph:"यख पूछा…",pre:"तेज़ झलक: पूरी प्रक्रिया कुछ सेकंड मा।",your:"अब तुमारि बारी!",res:"नतीजा",before:"पैली माइक्रोप्लास्टिक",after:"बाद मा माइक्रोप्लास्टिक",red:"हटि",clar:"पाणी की सफ़ाई",cost:"अनुमानित खर्च प्रति लीटर",costn:"उदाहरण कीमत अर प्रति लीटर 1 ग्राम पौडर (+0.5 ग्राम लोहा) कु मानि मात्रा। अपणी कीमत डाळा।",safe:"सिर्फ सिमुलेशन। पीण से पैली असली पाणी की जाँच जरूरी च।",replay:"↻ लैब फिर खेला",back:"कहानी पर जावा",p1:"बीज पौडर ₹/किलो",p2:"लोहा चूरा ₹/किलो",noir:"सुझाव: पैली लोहा कु चूरा डाळा, तब्बी चुंबक गोळी पकड़ळु।",err:"माफ़ कैर्यां, अब्बी जवाब नि दे सक्यूं।",unavail:"यख सहायक नि च।",mul:"सुण्यूं"}};
+let useIron=true;
+const fx=s=>s.replace(/⟦iron⟧([\s\S]*?)⟦\/iron⟧/g,(m,g)=>useIron?g:'');
+let lang="en",voice=false,mode="story",t=0,ts=0,cur=-1,si=-1,px=0,py=0,tpx=0,tpy=0,lastSub="";
+const LC={en:"en-IN",hi:"hi-IN",pa:"hi-IN"};
+function speak(s){if(!voice||!window.speechSynthesis||!s)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang=LC[lang];u.rate=.95;u.onstart=()=>$('orb').classList.add('talk');u.onend=u.onerror=()=>$('orb').classList.remove('talk');speechSynthesis.speak(u)}catch(e){}}
+function toast(s){const e=$("toast");e.textContent=s;e.classList.add("show");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("show"),2200)}
+let ac;function tone(f,d,ty="sine",v=.08,f2){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;if(f2)o.frequency.exponentialRampToValueAtTime(f2,ac.currentTime+d);g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+const idx=$("idx");
+function buildIdx(){idx.innerHTML="<b>"+UI[lang].pick+"</b>";DATA.en.forEach((c,i)=>{const b=document.createElement("button");b.textContent=String(i+1).padStart(2,"0");b.onclick=()=>scrollTo({top:i*innerHeight,behavior:RM?"auto":"smooth"});idx.appendChild(b)});mark()}
+function mark(){[...idx.querySelectorAll("button")].forEach((b,j)=>b.classList.toggle("on",j===cur))}
+function applyLang(){const u=UI[lang];document.documentElement.lang=lang==="en"?"en":"hi";
+ $("oLab").textContent=u.lab;$("oRs").textContent=u.rs;$("feB").textContent=u.fe+(useIron?": ON":": OFF");$("note").textContent=u.note;$("mp").textContent=u.intro;$("go1").textContent=u.v1;$("go0").textContent=u.v0;
+ $("lsk").textContent=auto?u.try:u.skip;$("lx").textContent=u.close;$("cx").textContent=u.close;$("lh").textContent=u.lh;$("ch").textContent=u.ch;$("resT").textContent=u.res;$("cin").placeholder=u.ph;
+ document.querySelectorAll("[data-l]").forEach(b=>{const on=b.dataset.l===lang;b.classList.toggle("on",on&&b.classList.contains("pill"));if(b.classList.contains("m")){b.classList.toggle("sel",on);b.classList.toggle("o",!on)}});
+ buildIdx();if(cur>=0){const c=cur;cur=-1;si=-1;setCh(c,true)}if(typeof labReady!=="undefined"&&labReady)labText()}
+function setLang(l){lang=l;applyLang();if(voice)speak(UI[l].intro)}
+document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>setLang(b.dataset.l));
+function setVoice(v){voice=v;$("vo").classList.toggle("on",v);$("lvo").classList.toggle("on",v);if(!v&&window.speechSynthesis)speechSynthesis.cancel()}
+$("vo").onclick=$("lvo").onclick=()=>{setVoice(!voice);if(voice)speak(UI[lang].intro)};
+function start(v){setVoice(v);$("mist").classList.add("go");onScroll();if(v)setTimeout(()=>speak(DATA[lang][0][1]+". "+DATA[lang][0][2][0]),400)}
+$("go1").onclick=()=>start(true);$("go0").onclick=()=>start(false);
+const stage=$("stage");
+function setCh(i,quiet){const first=cur<0;cur=i;si=-1;const k=$("kick"),ti=$("title"),w=$("wipe"),d=DATA[lang][i].map(v=>typeof v==='string'?fx(v):v.map(fx));k.classList.remove("in");ti.classList.remove("in");
+ if(!quiet){w.classList.remove("go");void w.offsetWidth;w.classList.add("go")}$("ghost").textContent=String(i+1).padStart(2,"0");
+ setTimeout(()=>{k.textContent=d[0];ti.innerHTML=d[1].split(" ").map((w,j)=>`<span style="transition-delay:${j*.09}s">${w}</span>`).join("");requestAnimationFrame(()=>requestAnimationFrame(()=>{k.classList.add("in");ti.classList.add("in")}))},RM||quiet?0:300);mark();si=-1;$("oLab").classList.toggle("pulse",i===7)}
+function setSub(i,j,say){si=j;const s=$("sub"),txt=fx(DATA[lang][i][2][j]);s.classList.add("out");setTimeout(()=>{s.textContent=txt;s.classList.remove("out")},RM?0:200);if(say&&mode==="story")speak(j===0?fx(DATA[lang][i][1])+". "+txt:txt)}
+function onScroll(){const m=document.documentElement.scrollHeight-innerHeight;t=Math.min(7,scrollY/innerHeight);$("bar").style.width=(scrollY/m*100)+"%";
+ const i=Math.min(7,Math.round(t));if(i!==cur)setCh(i);
+ const n=DATA[lang][i][2].length,u=Math.min(.999,Math.max(0,t-i+.5)),j=Math.min(n-1,Math.floor(u*n));if(j!==si)setSub(i,j,!$("mist").classList.contains("go")?false:true);
+ $("ghost").style.transform=`translate(${(t-i)*-220}px,-50%)`;stage.style.setProperty("--ro",Math.max(0,.9-Math.abs(t-2.6)/1.4,(t-6.4)*1.2).toFixed(2))}
+addEventListener("scroll",onScroll,{passive:true});addEventListener("pointermove",e=>{tpx=e.clientX/innerWidth-.5;tpy=e.clientY/innerHeight-.5});
+const PAL=[["#1d1208","#6b4a2a"],["#1a0707","#6b1f1f"],["#050A18","#1a2a4a"],["#3a1f0e","#d97706"],["#06293a","#0e7490"],["#04202e","#0e7490"],["#052a2e","#10b981"],["#0b3b4a","#38bdf8"]];
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+function bg(x){const i=Math.min(6,Math.floor(x)),k=x-i,a=PAL[i],b=PAL[i+1],c=n=>hx(a[n]).map((v,q)=>Math.round(v+(hx(b[n])[q]-v)*k)).join(",");stage.style.background=`radial-gradient(ellipse at 70% 40%,rgba(${c(1)},.95),rgb(${c(0)}) 75%)`}
+applyLang();setCh(0,true);setSub(0,0,false);
+
+// overlays + voice commands
+function openOv(id){$(id).classList.add("open");document.body.style.overflow="hidden";mode=id==="labOv"?"lab":"chat";$("orb").style.display=id==="chatOv"?"none":"";if(window.speechSynthesis)speechSynthesis.cancel();if(id==="labOv")labStart()}
+function closeOv(){["labOv","chatOv"].forEach(i=>$(i).classList.remove("open"));document.body.style.overflow="";mode="story";$("orb").style.display="";if(window.speechSynthesis)speechSynthesis.cancel()}
+$("oLab").onclick=()=>openOv("labOv");$("orb").onclick=()=>{openOv("chatOv");$("cin").focus()};$("oRs").onclick=()=>{closeOv();scrollTo({top:0,behavior:"smooth"})};$("feB").onclick=()=>{useIron=!useIron;applyLang();toast($("feB").textContent)};$("lx").onclick=closeOv;$("cx").onclick=()=>{$("chatOv").classList.remove("open");const lo=$("labOv").classList.contains("open");mode=lo?"lab":"story";document.body.style.overflow=lo?"hidden":"";$("orb").style.display="";if(window.speechSynthesis)speechSynthesis.cancel()};
+addEventListener("keydown",e=>{if(e.key==="Escape")closeOv()});
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,listening=false;
+function cmd(s){s=s.toLowerCase();const has=r=>r.test(s);
+ if(has(/english|अंग्रेज|इंग्लिश/))return setLang("en"),1;if(has(/hindi|हिंदी|हिन्दी/))return setLang("hi"),1;if(has(/pahadi|pahari|पहाड़ी|गढ़वाली|कुमाऊँनी/))return setLang("pa"),1;
+ if(has(/\blab\b|लैब|प्रैक्टिकल|practical|खुद/))return openOv("labOv"),1;
+ if(has(/story|कहानी|close|बंद|वापस|back to/))return closeOv(),1;
+ if(has(/next|आगे|अगला|अगली|skip|छोड़/)){if(mode==="lab")labAdv();else scrollTo({top:Math.min(7,Math.round(t)+1)*innerHeight,behavior:"smooth"});return 1}
+ if(has(/previous|पीछे|पिछला|पिछली|go back/)){scrollTo({top:Math.max(0,Math.round(t)-1)*innerHeight,behavior:"smooth"});return 1}
+ if(has(/repeat|again|दोबारा|फिर से|फिरि/)){mode==="lab"?speak(LAB[lang][LS][0]+". "+LAB[lang][LS][1]):speak(fx(DATA[lang][cur][1])+". "+fx(DATA[lang][cur][2][Math.max(0,si)]));return 1}
+ if(has(/help|hint|मदद|सहायता|बताओ|बता/)){if(mode==="lab")speak(LAB[lang][LS][1]);return 1}
+ if(has(/mute|quiet|चुप/))return setVoice(false),1;if(has(/speak|voice on|आवाज़/))return setVoice(true),speak(UI[lang].intro),1;return 0}
+$("mic").onclick=()=>{if(!SR){toast("Voice commands need Chrome or Edge");return}listening=!listening;$("mic").classList.toggle("on",listening);if(!listening){try{rec&&rec.stop()}catch(e){}return}
+ rec=new SR();rec.continuous=true;rec.interimResults=false;rec.lang=LC[lang];
+ rec.onresult=e=>{const tx=e.results[e.results.length-1][0].transcript.trim();toast("🎤 "+tx);cmd(tx)};
+ rec.onend=()=>{if(listening)try{rec.lang=LC[lang];rec.start()}catch(e){}};rec.onerror=()=>{};try{rec.start();toast("🎤 Listening… say: next, lab, hindi, pahadi, repeat, help")}catch(e){}};
+
+// ---------- 3D scene ----------
+try{
+const sm=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k,rnd=(a,b)=>a+Math.random()*(b-a);
+const sph=()=>{const u=Math.random()*2-1,a=Math.random()*6.283,s=Math.sqrt(1-u*u);return new THREE.Vector3(s*Math.cos(a),u,s*Math.sin(a))};
+const KT=[[2,0],[3,2],[4,4],[5,5.4],[6,6.5],[7,7]];
+const XT=T=>{if(T<=2)return T-2;for(let i=0;i<5;i++){const a=KT[i],b=KT[i+1];if(T<=b[0])return mix(a[1],b[1],(T-a[0])/(b[0]-a[0]))}return 7};
+const R=new THREE.WebGLRenderer({canvas:$("c"),alpha:true,antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));
+const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.1,100);
+S.add(new THREE.AmbientLight(0xffffff,.7));const dl=new THREE.DirectionalLight(0xfff0d0,1.2);dl.position.set(4,6,5);S.add(dl);const bl=new THREE.PointLight(0x38bdf8,.9);bl.position.set(-4,-2,3);S.add(bl);const rl=new THREE.PointLight(0xff3b30,0,12);rl.position.set(2,1,4);S.add(rl);
+const W=new THREE.Group();S.add(W);
+const DN=600,dp=new Float32Array(DN*3);for(let i=0;i<DN;i++){dp[i*3]=rnd(-14,14);dp[i*3+1]=rnd(-8,8);dp[i*3+2]=rnd(-14,6)}
+const dg=new THREE.BufferGeometry();dg.setAttribute("position",new THREE.BufferAttribute(dp,3));
+const dust=new THREE.Points(dg,new THREE.PointsMaterial({color:0xffffff,size:.03,transparent:true,opacity:.55}));S.add(dust);
+// seeds
+const seedM=new THREE.MeshStandardMaterial({color:0x7a3416,roughness:.3,metalness:.1}),seeds=[];
+for(let i=0;i<18;i++){const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),seedM);m.userData={a:i/18*6.283,y:rnd(-.8,.8),r:rnd(.9,1.2),rot:sph()};W.add(m);seeds.push(m)}
+// family (3 simple figures) + plastic container
+const fam=new THREE.Group();W.add(fam);fam.position.set(-2.7,-1,.4);const figs=[];
+[[0,1,0xd97706],[.75,1,0x38bdf8],[1.5,.65,0x10b981]].forEach(([fx_,sc,col])=>{const g=new THREE.Group(),m=new THREE.MeshStandardMaterial({color:col,roughness:.6}),sk=new THREE.MeshStandardMaterial({color:0xe0a070,roughness:.7});
+ const body=new THREE.Mesh(new THREE.CylinderGeometry(.2*sc,.28*sc,.9*sc,16),m);body.position.y=.45*sc;const head=new THREE.Mesh(new THREE.SphereGeometry(.2*sc,16,12),sk);head.position.y=1.05*sc;g.add(body,head);g.position.x=fx_;fam.add(g);figs.push({g,m,sc})});
+const tub=new THREE.Mesh(new THREE.CylinderGeometry(.3,.3,.7,20),new THREE.MeshStandardMaterial({color:0x7fb8ff,transparent:true,opacity:.55,roughness:.2}));tub.position.set(2.3,.35,.2);fam.add(tub);
+const gray=new THREE.Color(0x6b7280);
+// beaker, water
+const gm=new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,roughness:.05});
+const bk=new THREE.Group();W.add(bk);
+const beaker=new THREE.Mesh(new THREE.CylinderGeometry(1,1,2.2,48,1,true),gm);beaker.position.y=-.3;bk.add(beaker);
+const base=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.05,48),gm);base.position.y=-1.4;bk.add(base);
+const wm=new THREE.MeshStandardMaterial({color:0x9a8a5a,transparent:true,opacity:0,roughness:.2});
+const water=new THREE.Mesh(new THREE.CylinderGeometry(.96,.96,1.6,48),wm);water.position.y=-.55;bk.add(water);
+const cloudy=new THREE.Color(0x9a8a5a),clear=new THREE.Color(0x7fd0ff);
+const rings=[0,1,2].map(()=>{const r=new THREE.Mesh(new THREE.TorusGeometry(1,.012,6,48),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0}));r.rotation.x=Math.PI/2;r.position.y=.26;bk.add(r);return r});
+// powder -> small balls (+ optional iron specks)
+const NB=18,N=2400,BH=[],BP=[];
+for(let b=0;b<NB;b++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*.65;BH.push(new THREE.Vector3(Math.cos(a)*r,rnd(-1.05,-.3),Math.sin(a)*r));BP.push(new THREE.Vector3())}
+const pd=[],pr=[],pdl=[],pp=new Float32Array(N*3);for(let i=0;i<N;i++){pd.push(sph());pr.push(Math.cbrt(Math.random()));pdl.push(Math.random())}
+const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferAttribute(pp,3));
+const pm=new THREE.PointsMaterial({color:0xe0a060,size:.04,transparent:true,opacity:0,depthWrite:false});W.add(new THREE.Points(pg,pm));
+const bM=new THREE.MeshStandardMaterial({color:0x8a5a34,roughness:.7}),balls=[];
+for(let b=0;b<NB;b++){const m=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),bM);m.scale.setScalar(.001);W.add(m);balls.push(m)}
+const FN=140,fp=new Float32Array(FN*3),fgm=new THREE.BufferGeometry();fgm.setAttribute("position",new THREE.BufferAttribute(fp,3));
+const fe=new THREE.Points(fgm,new THREE.PointsMaterial({color:0x2b3038,size:.05,transparent:true,opacity:0}));W.add(fe);const fd=[];for(let i=0;i<FN;i++)fd.push(sph());
+// glass, strainer, stream, sparkles
+const cg=new THREE.Group();cg.position.set(1.3,0,0);W.add(cg);
+const gl=new THREE.Mesh(new THREE.CylinderGeometry(.5,.38,1.1,32,1,true),new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:0,side:THREE.DoubleSide,roughness:.05}));gl.position.y=-.85;cg.add(gl);
+const gw=new THREE.Mesh(new THREE.CylinderGeometry(.46,.36,1,32),new THREE.MeshStandardMaterial({color:0x7fd0ff,transparent:true,opacity:0,roughness:.1}));cg.add(gw);
+const st=new THREE.Mesh(new THREE.CylinderGeometry(.52,.14,.3,24,5,true),new THREE.MeshBasicMaterial({color:0xcfd4da,wireframe:true,transparent:true,opacity:0}));st.position.y=-.2;cg.add(st);
+const rim=new THREE.Mesh(new THREE.TorusGeometry(.52,.025,8,32),new THREE.MeshStandardMaterial({color:0xb8bec6,metalness:.7,roughness:.3,transparent:true,opacity:0}));rim.rotation.x=Math.PI/2;rim.position.y=-.05;cg.add(rim);
+const stm=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,1,8),new THREE.MeshStandardMaterial({color:0x9fdcff,transparent:true,opacity:.7}));stm.visible=false;W.add(stm);
+const spp=new Float32Array(70*3);for(let i=0;i<70;i++){sph().multiplyScalar(rnd(.7,1.4)).toArray(spp,i*3)}
+const spg=new THREE.BufferGeometry();spg.setAttribute("position",new THREE.BufferAttribute(spp,3));
+const spk=new THREE.Points(spg,new THREE.PointsMaterial({color:0xbff0ff,size:.07,transparent:true,opacity:0}));spk.position.y=-.6;cg.add(spk);
+// microplastics
+const M=150,md=[],mdl=[],mh=[],mp=new Float32Array(M*3),mc=new Float32Array(M*3);
+const pal=[0xff5a5a,0xffc83d,0x3d8bff,0xb15cff,0xeeeeee].map(c=>new THREE.Color(c));
+for(let i=0;i<M;i++){const a=Math.random()*6.283,r=Math.sqrt(Math.random())*.8;mh.push(new THREE.Vector3(Math.cos(a)*r,rnd(-1.2,.15),Math.sin(a)*r));md.push(sph());mdl.push(Math.random()*.45);pal[i%5].toArray(mc,i*3)}
+const mg=new THREE.BufferGeometry();mg.setAttribute("position",new THREE.BufferAttribute(mp,3));mg.setAttribute("color",new THREE.BufferAttribute(mc,3));
+const mm=new THREE.PointsMaterial({size:.09,vertexColors:true,transparent:true,opacity:0});W.add(new THREE.Points(mg,mm));
+// magnet
+const mag=new THREE.Group(),rm=new THREE.MeshStandardMaterial({color:0xd32f2f,roughness:.35}),gy=new THREE.MeshStandardMaterial({color:0xcfd4da,metalness:.6,roughness:.3});
+const arc=new THREE.Mesh(new THREE.TorusGeometry(.42,.13,16,32,Math.PI),rm);arc.rotation.z=Math.PI;mag.add(arc);
+[-.42,.42].forEach(x=>{const l=new THREE.Mesh(new THREE.BoxGeometry(.26,.5,.26),rm);l.position.set(x,-.25,0);mag.add(l);const tip=new THREE.Mesh(new THREE.BoxGeometry(.27,.14,.27),gy);tip.position.set(x,-.55,0);mag.add(tip)});
+mag.position.set(4,2.2,0);W.add(mag);
+
+const KF=[[.6,.3,5.8,0,-.4,0],[-.6,.6,4.8,0,-.5,0],[0,1.2,6.5,0,.2,0],[1.6,1.5,5.6,0,0,0],[-.3,1.3,4.9,0,-.2,0],[1.8,.9,6.4,0,.5,0],[0,.8,6.6,.3,-.2,0],[0,.5,8.2,0,0,0]];
+function size(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
+addEventListener("resize",size);size();
+const T0=performance.now(),tmp=new THREE.Vector3();
+function tick(){requestAnimationFrame(tick);
+ const time=(performance.now()-T0)/1000;ts+=(t-ts)*(RM?1:.07);px+=(tpx-px)*.05;py+=(tpy-py)*.05;
+ const T=ts,x=XT(T),mob=innerWidth<700,pf=mob?1.55:1,sw=RM?0:1;bg(T);
+ const i=Math.min(6,Math.floor(T)),k=sm(0,1,T-i),a=KF[i],b=KF[i+1],q=n=>mix(a[n],b[n],k);
+ cam.position.set(q(0)*pf+px*.9*sw+Math.sin(time*.4)*.12*sw,q(1)+(mob?.6:0)-py*.6*sw+Math.cos(time*.5)*.08*sw,q(2)*pf);
+ const roll=Math.sin(T*1.4)*.07*sw;cam.up.set(Math.sin(roll),Math.cos(roll),0);cam.lookAt(q(3),q(4)+(mob?.9:0),q(5));
+ cam.fov=38+5*Math.sin(Math.PI*(T%1))*sw;cam.updateProjectionMatrix();
+ dust.rotation.y=time*.02+T*.2;dust.position.y=-T*.2;
+ const fin=sm(6.8,7,x),tx=mob?0:mix(1.5,.3,sm(5.8,7,x));
+ W.position.x+=(tx-W.position.x)*.06;W.scale.setScalar(mix(W.scale.x,mix(1,.8,fin),.06));
+ // family: slumped and gray in the struggle, bright and bobbing when healthy
+ const h=sm(5.4,6.2,T),fv=Math.max(1-sm(1.6,2,T),sm(5.2,5.7,T));fam.visible=fv>.01;fam.scale.setScalar(Math.max(.001,fv));tub.visible=T<2.1;tub.position.y=.35;
+ figs.forEach((f,n)=>{f.m.color.set([0xd97706,0x38bdf8,0x10b981][n]).lerp(gray,1-h);f.g.rotation.z=(1-h)*.28*(n%2?-1:1);f.g.position.y=h*Math.abs(Math.sin(time*2.2+n))*.12});
+ // seeds
+ const conv=sm(1.2,2,x),ringR=mix(1.9,1.2,sm(0,1,x));
+ seeds.forEach((s,n)=>{const d=s.userData,an=d.a+time*.25,r=ringR*d.r*(1-conv);s.position.set(Math.cos(an)*r,d.y*(1-conv)+Math.sin(time+n)*.1,Math.sin(an)*r);s.rotation.set(time*d.rot.x,time*d.rot.y,time*d.rot.z);const z=mix(1,.05,conv)*sm(1.6,2.1,T);s.scale.set(.2*z,.12*z,.1*z);s.visible=conv<.99&&z>.002});
+ // beaker + water (story: dirty water; later: clean-up)
+ const bs=1-sm(1.6,2.1,T),bv=Math.max(bs,sm(2.4,3,x)),cl=sm(5.2,5.8,x);gm.opacity=bv*.2;wm.opacity=bv*mix(.55,.3,cl);wm.color.copy(cloudy).lerp(clear,cl);
+ rl.intensity=1.8*sm(.6,1.1,T)*(1-sm(1.6,2.1,T))*(.6+.4*Math.sin(time*3));
+ // magnet + lift
+ const arr=sm(4.6,5,x),lift=sm(5,5.8,x),ex=sm(5.8,6.2,x);
+ mag.position.set(mix(4,0,arr),2.1+ex*1.4,0);mag.rotation.y=time*.3*(1-arr);mag.visible=x>4&&x<6.3;
+ for(let n=0;n<NB;n++){const hh=BH[n],an=n/NB*6.283,e=sm(5+n/NB*.4,5.5+n/NB*.4,x);
+  tmp.set(hh.x+Math.sin(time*.9+n)*.05,hh.y+Math.cos(time+n)*.05,hh.z+Math.cos(time*.8+n)*.05);
+  BP[n].set(mix(tmp.x,mag.position.x+Math.cos(an)*.4,e),mix(tmp.y,mag.position.y-.72+(n%3)*.1,e),mix(tmp.z,mag.position.z+Math.sin(an)*.4,e));
+  balls[n].position.copy(BP[n]);balls[n].scale.setScalar(Math.max(.001,.115*sm(3.7,4.3,x)*(1-ex)))}
+ // optional iron specks on the balls
+ fe.visible=useIron;fe.material.opacity=sm(4.2,4.7,x)*(1-ex);
+ if(useIron&&fe.material.opacity>0){for(let n=0;n<FN;n++){const B=BP[n%NB];fp[n*3]=B.x+fd[n].x*.13;fp[n*3+1]=B.y+fd[n].y*.13;fp[n*3+2]=B.z+fd[n].z*.13}fgm.attributes.position.needsUpdate=true}
+ // powder
+ const po=sm(1.2,1.5,x)*(1-sm(3.9,4.3,x)),Sz=mix(mix(.2,1.4,sm(1.2,2,x)),.8,sm(2.2,2.8,x)),up=1.6*sm(2.2,2.8,x);pm.opacity=po;
+ if(po>0){for(let n=0;n<N;n++){const d=pd[n],r=pr[n],f=sm(2.9+pdl[n]*.7,3.7+pdl[n]*.7,x),B=BP[n%NB];
+  pp[n*3]=mix(d.x*r*Sz,B.x+d.x*.1*r,f);pp[n*3+1]=mix(d.y*r*Sz+up+Math.sin(time*2+n)*.01,B.y+d.y*.1*r,f);pp[n*3+2]=mix(d.z*r*Sz,B.z+d.z*.1*r,f)}pg.attributes.position.needsUpdate=true}
+ rings.forEach((r,n)=>{const p=((x-3.1-n*.18)/.9);const on=p>0&&p<1;r.material.opacity=on?(1-p)*.7*bv:0;r.scale.setScalar(.2+Math.max(0,p)*.8)});
+ mm.opacity=bv*(1-ex);const at=sm(4.1,5,x)*1.5;
+ for(let n=0;n<M;n++){const hh=mh[n],kk=Math.min(1,Math.max(0,at-mdl[n])),e=kk*kk*(3-2*kk),B=BP[n%NB];
+  mp[n*3]=mix(hh.x+Math.sin(time*.8+n)*.05,B.x+md[n].x*.17,e);mp[n*3+1]=mix(hh.y+Math.sin(time+n)*.05,B.y+md[n].y*.17,e);mp[n*3+2]=mix(hh.z+Math.cos(time*.7+n*2)*.05,B.z+md[n].z*.17,e)}
+ mg.attributes.position.needsUpdate=true;
+ const tk=sm(5.9,6.4,x),gv=sm(5.7,6.1,x),fl=sm(6.3,6.9,x);
+ bk.position.set(mix(0,-.47,tk),mix(0,.9,tk),0);bk.rotation.z=-.8*tk;water.scale.y=mix(1,.15,fl);water.position.y=-1.35+.8*water.scale.y;
+ gl.material.opacity=gv*.22;st.material.opacity=gv*.8;rim.material.opacity=gv;
+ gw.scale.y=Math.max(.01,fl*.95);gw.position.y=-1.4+.5*gw.scale.y;gw.material.opacity=fl>0?gv*.55:0;
+ stm.visible=tk>.7&&fl<1;stm.scale.y=.84;stm.position.set(1,.32,0);
+ spk.material.opacity=sm(6.7,7,x)*(.5+.5*Math.sin(time*3));spk.rotation.y=time*.4;
+ R.render(S,cam)}
+tick();
+}catch(e){console.error("3D scene unavailable",e)}
+
+// ---------- hands-on lab ----------
+const lc=$("lcv"),X=lc.getContext("2d"),ptr={x:320,y:300,down:false,dx:0,dy:0,tap:false};
+const WT=200,rand=Math.random;
+var LS=0;var li=0,G={},Wt={},auto=false,fin=false,prog=0,spd=1,lastT=0,tcap=0,trail=[],lmsg="",lmT=0;
+const seq=()=>useIron?[0,1,2,3,4,5,6,7,8]:[0,1,2,3,4,5,7,8];
+const pp2=e=>{const r=lc.getBoundingClientRect();return[(e.clientX-r.left)*640/r.width,(e.clientY-r.top)*420/r.height]};
+lc.onpointerdown=e=>{if(auto)return;[ptr.x,ptr.y]=pp2(e);ptr.down=true;ptr.tap=true;lc.setPointerCapture(e.pointerId)};
+lc.onpointermove=e=>{if(auto)return;const[a,b]=pp2(e);ptr.dx+=a-ptr.x;ptr.dy+=b-ptr.y;ptr.x=a;ptr.y=b};
+lc.onpointerup=lc.onpointercancel=()=>{if(!auto)ptr.down=false};
+function labText(){if(!$("labOv"))return;const L=LAB[lang][LS];$("lt").textContent=auto?"▶ "+UI[lang].pre:Math.min(li+1,seq().length)+"/"+seq().length+" · "+L[0];$("li").textContent=auto?L[0]+": "+L[1]:L[1];$("lsk").textContent=auto?UI[lang].try:UI[lang].skip;
+ const u=UI[lang];$("sb").textContent=u.before;$("sa").textContent=u.after;$("sr").textContent=u.red;$("sc").textContent=u.clar;$("sk").textContent=u.cost+":";$("kn").textContent=u.costn;$("sf").textContent=u.safe;$("rp").textContent=u.replay;$("bk").textContent=u.back;$("p1").textContent=u.p1;$("p2").textContent=u.p2;$("p2w").style.display=useIron?"":"none";
+ const p=$("pips");p.innerHTML="";seq().forEach((s,i)=>{const e=document.createElement("i");e.className=i<li?"ok":i===li?"on":"";p.appendChild(e)})}
+function init(id){const keep=(id>=5&&id<=8)?Wt:null;G={t:0,sa:null,f:[]};fin=false;trail=[];tcap=0;LS=id;
+ if(id===0)G.s=[...Array(10)].map(()=>({x:40+rand()*400,y:300+rand()*85,c:false,k:0}));
+ if(id===1){G.s=[...Array(10)].map((_,i)=>({hx:56+(i%4)*17,hy:186+Math.floor(i/4)*14,x:56+(i%4)*17,y:186+Math.floor(i/4)*14,pl:false,m:45}));G.drag=null}
+ if(id===2){G.roast=0;G.burn=15;G.pts=[...Array(18)].map(()=>({a:rand()*6.28,r:rand()*.85}));G.flash=0}
+ if(id===3){G.g=0;G.ang=null}
+ if(id===4){Wt={sand:[],pl:[],pw:[],fe:[],stir:0,fstir:0,balls:[],caught:0};G.cont=[{k:"sand",x:70,y:80,hx:70,hy:80,amt:100,dec:1.11,n:2,col:"#c9a063"},{k:"pl",x:70,y:170,hx:70,hy:170,amt:100,dec:2.5,n:1,col:"#ef4444"}]}
+ if(id===5){G.cont=[{k:"pw",x:70,y:100,hx:70,hy:100,amt:100,dec:.83,n:2,col:"#c58a52"}];Wt.balls=[...Array(9)].map((_,i)=>({x:262+i*14.5,y:WT,r:0,c:false,fe:0}))}
+ if(id===6)G.cont=[{k:"fe",x:70,y:100,hx:70,hy:100,amt:100,dec:1.25,n:2,col:"#4b5563"}];
+ if(id===7)G.mx=540,G.my=110;
+ if(id===8){G.bx=120;G.lv=1;G.fill=0;G.k=0}
+ if(id===5&&!Wt.balls)Wt.balls=[];labText()}
+function labStart(){li=0;auto=true;spd=4;Wt={};init(0);$("res").style.display="none";ptr.x=320;ptr.y=300;ptr.down=false;labText();speak(UI[lang].pre)}
+function endPreview(){auto=false;spd=1;ptr.down=false;li=0;Wt={};init(0);labText();toast(UI[lang].your);speak(UI[lang].your+" "+LAB[lang][0][0]+". "+LAB[lang][0][1])}
+function labAdv(){if(auto){endPreview();return}forceDone();next()}
+function next(){li++;if(li>=seq().length){showRes();return}init(seq()[li]);ptr.down=false;tone(660,.12);if(auto)speak(LAB[lang][LS][0]);else speak(LAB[lang][LS][0]+". "+LAB[lang][LS][1])}
+$("lsk").onclick=labAdv;
+function forceDone(){const id=LS;if(id===4){Wt.sand=[...Array(90)].map(()=>({x:260+rand()*120,y:WT+rand()*150,vy:5,s:rand()>.5}));Wt.pl=[...Array(40)].map(()=>({x:260+rand()*120,y:215+rand()*130,p:rand()*6,b:-1,a:rand()*6.28,c:["#ef4444","#facc15","#3b82f6","#a855f7","#e5e7eb"][Math.floor(rand()*5)]}))}
+ if(id===5){Wt.pw=[...Array(120)].map(()=>({x:300,y:WT}));Wt.stir=100}if(id===6){Wt.fe=[...Array(80)].map(()=>({x:300,y:WT}));Wt.fstir=100}
+ if(id===7){(Wt.balls||[]).forEach(b=>b.c=true)}}
+// shared helpers
+const E=(x,y,rx,ry,f)=>{X.fillStyle=f;X.beginPath();X.ellipse(x,y,rx,ry,0,0,7);X.fill()},Cc=(x,y,r,f)=>{X.fillStyle=f;X.beginPath();X.arc(x,y,r,0,7);X.fill()};
+const lerp=(a,b,k)=>a+(b-a)*k,cl01=v=>Math.max(0,Math.min(1,v));
+function ghost(tx,ty,dn,dt){const d=Math.hypot(tx-ptr.x,ty-ptr.y),st=Math.min(d,900*dt);if(d>.01){ptr.dx+=(tx-ptr.x)/d*st;ptr.dy+=(ty-ptr.y)/d*st;ptr.x+=(tx-ptr.x)/d*st;ptr.y+=(ty-ptr.y)/d*st}ptr.down=dn}
+function land(p){const w=Wt;if(p.k==="sand"&&w.sand.length<90)w.sand.push({x:p.x,y:WT+5,vy:40,s:false});else if(p.k==="pl"&&w.pl.length<40)w.pl.push({x:p.x,y:WT+5,p:rand()*6,b:-1,a:rand()*6.28,c:["#ef4444","#facc15","#3b82f6","#a855f7","#e5e7eb"][w.pl.length%5]});else if(p.k==="pw"&&w.pw.length<120)w.pw.push({x:p.x,y:WT});else if(p.k==="fe"&&w.fe.length<80)w.fe.push({x:p.x,y:WT+4,b:-1})}
+function pour(dt){if(ptr.down&&!G.hold){let b=null,bd=58;G.cont.forEach(c=>{const d=Math.hypot(c.x-ptr.x,c.y-ptr.y);if(d<bd){bd=d;b=c}});G.hold=b}
+ if(G.hold&&ptr.down){G.hold.x=ptr.x;G.hold.y=Math.min(ptr.y,170)}
+ if(!ptr.down&&G.hold){G.hold.x=G.hold.hx;G.hold.y=G.hold.hy;G.hold=null}
+ const h=G.hold;if(h&&h.amt>0&&h.x>252&&h.x<388&&h.y<185)for(let i=0;i<h.n;i++){G.f.push({x:h.x+rand()*24-12,y:h.y+26,v:60,k:h.k});h.amt=Math.max(0,h.amt-h.dec)}
+ G.f.forEach(p=>{p.v+=700*dt;p.y+=p.v*dt;if(p.y>=WT){p.d=1;land(p)}});G.f=G.f.filter(p=>!p.d)}
+function stirU(key){const inW=ptr.down&&ptr.x>245&&ptr.x<395&&ptr.y>WT-12&&ptr.y<365;
+ if(inW){const a=Math.atan2((ptr.y-285)*1.6,ptr.x-320);if(G.sa!=null){let d=a-G.sa;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;Wt[key]=Math.min(100,Wt[key]+Math.abs(d)*100/(4*6.283))}G.sa=a;trail.push([ptr.x,ptr.y]);if(trail.length>24)trail.shift()}else{G.sa=null;if(trail.length)trail.shift()}}
+function waterU(dt){const w=Wt,t=G.t;(w.sand||[]).forEach(s=>{if(!s.s){s.y+=s.vy*dt;s.vy=Math.max(9,s.vy*.985);if(s.y>=345+(s.x%12)){s.s=true}}});
+ const pf=cl01((w.pw||[]).length/120),nb=(w.balls||[]).length;
+ if(nb){w.balls.forEach((b,i)=>{if(!b.c){const rr=(3+11*pf)*cl01(w.stir/45);b.r+=(rr-b.r)*.2;b.y=WT+Math.sin(t*2+i)*1.5;b.fe=cl01((w.fe||[]).length/60)*w.fstir/100}})}
+ const na=Math.floor((w.pl||[]).length*Math.min(.95,w.stir/100)*(.5+.5*Math.min(1,pf)));
+ (w.pl||[]).forEach((m,i)=>{if(m.b<0&&i<na&&nb)m.b=i%nb;let tx,ty;if(m.b>=0&&nb){const b=w.balls[m.b];tx=b.x+Math.cos(m.a)*(b.r+2.5);ty=b.y+Math.sin(m.a)*(b.r+2.5);const k=Math.min(1,dt*(b.c?9:4));m.x+=(tx-m.x)*k;m.y+=(ty-m.y)*k}else{m.x+=Math.sin(t+m.p)*.25;m.y+=Math.cos(t*.8+m.p)*.2;m.x=Math.max(252,Math.min(388,m.x));m.y=Math.max(212,Math.min(350,m.y))}});
+ const fa=Math.floor((w.fe||[]).length*w.fstir/100);(w.fe||[]).forEach((f,i)=>{if(i<fa&&nb)f.b=i%nb;if(f.b>=0&&nb){const b=w.balls[f.b];const k=Math.min(1,dt*4);f.x+=(b.x+Math.cos(i*2.3)*(b.r+1)-f.x)*k;f.y+=(b.y+Math.sin(i*2.3)*(b.r+1)-f.y)*k}else{f.y+=(Math.min(340,f.y+30*dt)-f.y);f.x=Math.max(252,Math.min(388,f.x))}})}
+function clarity(){const w=Wt;if(!w.pl)return 1;const sus=(w.sand||[]).filter(s=>!s.s).length/90,pl=w.pl.length?w.pl.filter(m=>m.b<0||!(w.balls[m.b]&&w.balls[m.b].c)).length/40:0;return cl01(1-(.45*sus+.55*pl)*(LS>=8?.9:1))}
+function update(dt){G.t+=dt;lmT=Math.max(0,lmT-dt);const id=LS;let done=false;
+ if(id===0){G.s.forEach(s=>{if(!s.c&&ptr.down&&Math.hypot(s.x-ptr.x,s.y-ptr.y)<30){s.c=true;tone(700+rand()*200,.05,"triangle",.05)}if(s.c){s.k=Math.min(1,s.k+dt*3)}});prog=G.s.filter(s=>s.c).length*10;done=G.s.every(s=>s.k>=1)}
+ else if(id===1){if(ptr.down&&!G.drag){let b=null,bd=34;G.s.forEach(o=>{if(!o.pl){const d=Math.hypot(o.x-ptr.x,o.y-ptr.y);if(d<bd){bd=d;b=o}}});G.drag=b}
+  if(G.drag&&ptr.down){G.drag.x=ptr.x;G.drag.y=ptr.y}
+  if(G.drag&&!ptr.down){const o=G.drag;if(o.y>275){o.pl=true;o.y=Math.min(405,o.y);tone(500,.06,"triangle",.07)}else{o.x=o.hx;o.y=o.hy}G.drag=null}
+  G.s.forEach(o=>{if(o.pl)o.m=Math.max(5,o.m-dt*18)});prog=G.s.reduce((a,o)=>a+(o.pl?(45-o.m)/40:0),0)*10;done=G.s.every(o=>o.pl&&o.m<=6)}
+ else if(id===2){const sp=ptr.down&&((ptr.x-320)/135)**2+((ptr.y-245)/75)**2<1.2?Math.hypot(ptr.dx,ptr.dy):0;G.roast=Math.min(100,G.roast+sp*.07);G.burn=Math.max(0,G.burn-sp*.25)+(sp<1.5?dt*14:0);G.pts.forEach(p=>p.a+=sp*.012+dt*.2);
+  if(G.burn>=100){G.burn=45;G.roast=Math.max(0,G.roast-25);G.flash=1.5}G.flash=Math.max(0,G.flash-dt);prog=G.roast;done=G.roast>=100}
+ else if(id===3){if(ptr.down&&Math.hypot(ptr.x-320,(ptr.y-270)*2.2)<175){const a=Math.atan2((ptr.y-270)*2.2,ptr.x-320);if(G.ang!==null){let d=a-G.ang;while(d>Math.PI)d-=6.283;while(d<-Math.PI)d+=6.283;G.g=Math.min(100,G.g+Math.abs(d)*100/(5*6.283))}G.ang=a}else G.ang=null;prog=G.g;done=G.g>=100}
+ else if(id===4){pour(dt);waterU(dt);prog=(Wt.sand.length/90+Wt.pl.length/40)*50;done=G.cont.every(c=>c.amt<=0)&&G.f.length===0&&G.t>1}
+ else if(id===5){pour(dt);stirU("stir");waterU(dt);const pf=Wt.pw.length/120;prog=pf*50+Wt.stir*.5;done=pf>.7&&Wt.stir>=100}
+ else if(id===6){pour(dt);stirU("fstir");waterU(dt);prog=Wt.fe.length/80*50+Wt.fstir*.5;done=Wt.fe.length>=56&&Wt.fstir>=100}
+ else if(id===7){if(ptr.down){G.mx=Math.max(20,Math.min(620,ptr.x));G.my=Math.max(40,Math.min(380,ptr.y))}waterU(dt);
+  Wt.balls.forEach((b,i)=>{if(!b.c&&b.r>2&&Math.hypot(b.x-G.mx,b.y-(G.my+30))<85){if(!useIron||b.fe>.5){b.c=true;tone(900,.06,"square",.05)}else if(lmT<=0){lmsg=UI[lang].noir;lmT=2.5;toast(lmsg)}}});
+  Wt.balls.forEach((b,i)=>{if(b.c){const tx=G.mx+(i%3-1)*24,ty=G.my+40+Math.floor(i/3)*9;b.x+=(tx-b.x)*8*dt;b.y+=(ty-b.y)*8*dt}});
+  const act=Wt.balls.filter(b=>b.r>2),all=act.length>0&&act.every(b=>b.c);prog=act.filter(b=>b.c).length/Math.max(1,act.length)*70+(all&&G.my<150?30:0);done=all&&G.my<95}
+ else if(id===8){G.bx=ptr.down?Math.max(120,Math.min(260,ptr.x-80)):G.bx+(120-G.bx)*Math.min(1,dt*5);G.k=(G.bx-120)/140;waterU(dt);
+  if(G.k>.55&&G.lv>.11){const r=dt*.3*G.k;G.lv=Math.max(.1,G.lv-r*.9);G.fill=Math.min(1,G.fill+r);G.pour=1}else G.pour=0;prog=G.fill*100;done=G.fill>=.97}
+ if(done&&!fin){fin=true;setTimeout(()=>{if($("labOv").classList.contains("open"))next()},auto?150:700)}}
+// drawing
+function bgD(){const id=LS;let g=X.createLinearGradient(0,0,0,420);if(id<=1){g.addColorStop(0,"#7cc7ff");g.addColorStop(1,"#fdf3d8")}else if(id<=3){g.addColorStop(0,"#fdf3d8");g.addColorStop(1,"#e9c48a")}else{g.addColorStop(0,"#cfeeff");g.addColorStop(1,"#fdf3d8")}X.fillStyle=g;X.fillRect(0,0,640,420);
+ if(id<=1){Cc(550,62,34+Math.sin(G.t*3)*3,"#fbbf24");Cc(550,62,52,"rgba(251,191,36,.25)");X.fillStyle="#e0b878";X.fillRect(0,id===0?330:270,640,150);if(id===0){X.fillStyle="#6a8f3a";X.fillRect(0,280,640,50);E(520,150,90,70,"#3f6b2a");X.fillStyle="#6b3a1e";X.fillRect(512,200,16,90);for(let i=0;i<7;i++)E(470+i*18,160+(i%3)*18,6,14,"#8a5a34")}}
+ else{X.fillStyle="#b88a5a";X.fillRect(0,372,640,48)}}
+function beakerD(ox,lv,clr){X.save();X.translate(ox,0);const c=cl01(clr),top=370-170*lv;if(lv>0){X.fillStyle=`rgba(${lerp(154,56,c)|0},${lerp(138,189,c)|0},${lerp(90,248,c)|0},${lerp(.75,.5,c)})`;X.fillRect(244,top,152,370-top)}X.strokeStyle="rgba(15,23,42,.55)";X.lineWidth=4;X.beginPath();X.moveTo(240,140);X.lineTo(240,370);X.lineTo(400,370);X.lineTo(400,140);X.stroke();X.restore()}
+function partsD(){const w=Wt;(w.sand||[]).forEach(s=>Cc(s.x,s.y,2,"#c9a063"));(w.pw||[]).forEach(p=>{if(!w.balls||!w.balls.length||w.stir<8)Cc(p.x,p.y+Math.sin(G.t*2+p.x)*1,1.6,"#c58a52")});
+ (w.balls||[]).forEach(b=>{if(b.r>1){const f=cl01(b.fe);Cc(b.x,b.y,b.r,`rgb(${lerp(138,70,f)|0},${lerp(90,64,f)|0},${lerp(52,58,f)|0})`);Cc(b.x-b.r/3,b.y-b.r/3,b.r/3,"rgba(255,255,255,.18)")}});
+ (w.pl||[]).forEach(m=>Cc(m.x,m.y,3,m.c));(w.fe||[]).forEach(f=>Cc(f.x,f.y,1.8,"#2b3038"))}
+function contD(){(G.cont||[]).forEach(c=>{const f=c.amt/100;X.save();X.translate(c.x,c.y);if(G.hold===c&&c.x>252&&c.x<388&&c.y<185)X.rotate(.7);X.fillStyle="rgba(255,255,255,.55)";X.strokeStyle="#334155";X.lineWidth=3;X.fillRect(-26,-30,52,60);X.strokeRect(-26,-30,52,60);X.fillStyle=c.col;X.fillRect(-23,30-56*f,46,56*f);X.restore()})}
+function magD(x0,y0){X.save();X.translate(x0,y0);X.strokeStyle="#ef4444";X.lineWidth=14;X.beginPath();X.arc(0,0,22,Math.PI,0,true);X.stroke();X.fillStyle="#cbd5e1";X.fillRect(-29,-2,14,12);X.fillRect(15,-2,14,12);X.restore()}
+function meter(l,v,y,c){X.fillStyle="rgba(15,23,42,.7)";X.fillRect(14,y,150,10);X.fillStyle=c;X.fillRect(14,y,150*cl01(v/100),10);X.fillStyle="#0F172A";X.font="11px sans-serif";X.textAlign="left";X.fillText(l,14,y-3)}
+function draw(){const id=LS,t=G.t;X.clearRect(0,0,640,420);bgD();X.textAlign="center";
+ if(id===0){G.s.forEach(s=>{const k=s.k,x=lerp(s.x,560,k),y=lerp(s.y,350,k);E(x,y,13*(1-.3*k),8*(1-.3*k),"#5a2a12")});E(560,372,52,16,"#a8743c");X.fillStyle="#0F172A";X.font="13px sans-serif";X.fillText("🧺 "+G.s.filter(s=>s.c).length+"/10",560,396)}
+ else if(id===1){E(70,215,46,16,"#a8743c");G.s.forEach(o=>{const m=cl01((o.m-5)/40);E(o.x,o.y,13,8,`rgb(${lerp(122,58,m)|0},${lerp(74,26,m)|0},${lerp(42,12,m)|0})`)});X.strokeStyle="rgba(120,80,30,.5)";X.setLineDash([6,5]);X.strokeRect(90,285,480,110);X.setLineDash([])}
+ else if(id===2){E(320,255,138,72,"#1f2937");E(320,245,125,62,"#374151");X.fillStyle="#1f2937";X.fillRect(455,238,120,14);for(let i=0;i<8;i++){const h=12+rand()*18;X.fillStyle=rand()>.5?"#f97316":"#fbbf24";X.beginPath();X.moveTo(220+i*28,330);X.lineTo(232+i*28,330-h);X.lineTo(244+i*28,330);X.fill()}
+  G.pts.forEach(p=>{const x=320+Math.cos(p.a)*p.r*105,y=245+Math.sin(p.a)*p.r*48,r=G.roast/100;E(x,y,11,7,`rgb(${lerp(122,52,r)|0},${lerp(74,26,r)|0},${lerp(42,14,r)|0})`)});meter("Roast",G.roast,40,"#f59e0b");meter("Heat",G.burn,68,"#ef4444");if(G.flash>0){X.fillStyle="#7f1d1d";X.font="bold 15px sans-serif";X.fillText("🔥 Too hot! Stir!",320,110)}}
+ else if(id===3){E(320,275,140,58,"#6b7280");E(320,268,122,46,"#374151");const g=G.g/100;for(let i=0;i<Math.floor(12*(1-g));i++)E(280+i*8,268+(i%3)*5,10,6,"#4a1d0c");for(let i=0;i<Math.floor(240*g);i++){const a=i*2.4,r=Math.sqrt(i)*5.5;Cc(320+Math.cos(a)*r,268+Math.sin(a)*r*.38,1.6,"#b9783c")}
+  if(ptr.down||auto){X.strokeStyle="#9ca3af";X.lineWidth=18;X.lineCap="round";X.beginPath();X.moveTo(ptr.x+45,ptr.y-120);X.lineTo(ptr.x,ptr.y);X.stroke();X.lineCap="butt"}meter("Fine powder",G.g,40,"#10B981")}
+ else if(id>=4&&id<=7){const c=id===7?clarity():clarity();beakerD(0,1,c);partsD();if(id<7)contD();
+  if(trail.length>1){X.strokeStyle="rgba(255,255,255,.8)";X.lineWidth=3;X.beginPath();trail.forEach((p,i)=>i?X.lineTo(p[0],p[1]):X.moveTo(p[0],p[1]));X.stroke()}
+  (G.f||[]).forEach(p=>Cc(p.x,p.y,2,p.k==="sand"?"#c9a063":p.k==="pl"?"#ef4444":p.k==="pw"?"#c58a52":"#2b3038"));
+  if(id===5)meter("Stir",Wt.stir,40,"#38BDF8");if(id===6)meter("Mix",Wt.fstir,40,"#38BDF8");if(id===7){magD(G.mx,G.my);if(!Wt.balls.some(b=>b.c)){X.fillStyle="#0F172A";X.font="12px sans-serif";X.fillText("🧲",G.mx,G.my+42)}}
+  X.fillStyle="#0F172A";X.font="12px sans-serif";X.fillText("Clarity "+Math.round(c*100)+"%",320,392)}
+ else if(id===8){const ox=lerp(0,-20,G.k),gx=470;const clr=clarity();X.save();X.translate(G.bx,370);X.rotate(G.k*.7);X.translate(-320,-370);beakerD(0,G.lv,clr);X.restore();
+  X.globalAlpha=.4+G.k*.6;X.strokeStyle="rgba(15,23,42,.6)";X.lineWidth=4;X.beginPath();X.moveTo(gx-45,260);X.lineTo(gx-38,370);X.lineTo(gx+38,370);X.lineTo(gx+45,260);X.stroke();X.fillStyle="rgba(56,189,248,.65)";X.fillRect(gx-40,370-110*G.fill,80,110*G.fill);X.strokeStyle="#64748b";X.lineWidth=3;X.beginPath();X.moveTo(gx-55,245);X.lineTo(gx+55,245);X.lineTo(gx+14,285);X.lineTo(gx-14,285);X.closePath();X.stroke();X.globalAlpha=1;
+  if(G.pour){X.strokeStyle="rgba(56,189,248,.85)";X.lineWidth=4;X.beginPath();X.moveTo(G.bx+209-0,246);X.quadraticCurveTo(gx-10,230,gx,255);X.stroke()}}
+ if(auto){X.fillStyle="rgba(5,10,24,.65)";X.fillRect(0,0,640,26);X.fillStyle="#fff";X.font="bold 12px sans-serif";X.textAlign="left";X.fillText("▶▶ FAST-FORWARD",10,17);
+  Cc(ptr.x,ptr.y,10,"rgba(255,255,255,.7)")}
+ $("lp").style.width=Math.min(100,prog)+"%"}
+function scripts(dt){const id=LS,t=G.t;
+ if(id===0){const k=(t*spd*.9)%1,row=Math.floor(t*spd*.9)%3;ghost(40+((t*spd*170)%420),305+(Math.floor(t*spd*170/420)%4)*28,true,dt)}
+ else if(id===1){const s=G.s.find(o=>!o.pl);if(!s){ptr.down=false;return}const idx=G.s.indexOf(s),tx=130+(idx%5)*85,ty=310+Math.floor(idx/5)*45;if(!G.drag){ghost(s.hx,s.hy,Math.hypot(ptr.x-s.hx,ptr.y-s.hy)<25,dt)}else{ghost(tx,ty,Math.hypot(ptr.x-tx,ptr.y-ty)>6,dt)}}
+ else if(id===2){const a=t*spd*9;ptr.x=320+Math.cos(a)*80;ptr.y=245+Math.sin(a)*30;ptr.dx+=Math.cos(a)*10;ptr.dy+=Math.sin(a)*10;ptr.down=true}
+ else if(id===3){const a=t*spd*7,nx=320+Math.cos(a)*85,ny=270+Math.sin(a)*34;ptr.dx+=nx-ptr.x;ptr.dy+=ny-ptr.y;ptr.x=nx;ptr.y=ny;ptr.down=true}
+ else if(id===4||id===5||id===6){if(G.hold&&G.hold.amt<=0){ptr.down=false;return}const c=G.cont.find(c=>c.amt>0);const st=id>=5&&!c;if(st){const a=t*spd*8,nx=320+Math.cos(a)*62,ny=270+Math.sin(a)*24;ptr.dx+=nx-ptr.x;ptr.dy+=ny-ptr.y;ptr.x=nx;ptr.y=ny;ptr.down=true}else if(c){if(!G.hold)ghost(c.hx,c.hy,Math.hypot(ptr.x-c.hx,ptr.y-c.hy)<30,dt);else ghost(320,120,true,dt)}else ptr.down=false}
+ else if(id===7){const all=Wt.balls.every(b=>b.c||b.r<2);if(!ptr.down&&!all)ghost(G.mx,G.my,Math.hypot(ptr.x-G.mx,ptr.y-G.my)<20,dt);else if(!all)ghost(320,168,true,dt);else ghost(320,60,true,dt)}
+ else if(id===8){ptr.x=Math.min(340,(ptr.x<200?200:ptr.x)+120*dt);ptr.y=330;ptr.down=true}}
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.05,(now-lastT)/1000||0);lastT=now;if(!$("labOv").classList.contains("open")||$("res").style.display==="block")return;
+ const d=dt*(auto?spd:1);if(auto){scripts(d);tcap+=dt;if(tcap>7&&!fin){forceDone();fin=true;setTimeout(()=>{if(auto)next()},100)}}
+ update(d);ptr.dx=0;ptr.dy=0;ptr.tap=false;draw()}
+requestAnimationFrame(loop);
+// results
+function showRes(){if(auto){endPreview();return}const w=Wt,before=(w.pl||[]).length||40,after=(w.pl||[]).filter(m=>m.b<0||!(w.balls[m.b]&&w.balls[m.b].c)).length,red=Math.round((1-after/before)*100),cl=Math.round(clarity()*100);
+ $("vb").textContent=before;$("va").textContent=after;$("vr").textContent=red+"%";$("vc").textContent=cl+"%";$("res").style.display="block";tone(523,.3);setTimeout(()=>tone(784,.4),180);setTimeout(()=>tone(1047,.5),360);costUp();labText();
+ speak(UI[lang].res+". "+UI[lang].before+" "+before+", "+UI[lang].after+" "+after+". "+UI[lang].safe);$("lp").style.width="100%";$("res").scrollIntoView({behavior:"smooth",block:"nearest"})}
+function costUp(){const c=((+$("c1").value||0)*1+(useIron?(+$("c2").value||0)*.5:0))/1000;$("vk").textContent="≈ ₹"+c.toFixed(2)}
+$("c1").oninput=$("c2").oninput=costUp;
+$("rp").onclick=()=>{$("res").style.display="none";li=0;Wt={};auto=false;spd=1;init(0);labText();speak(LAB[lang][0][0]+". "+LAB[lang][0][1])};
+$("bk").onclick=()=>{closeOv();scrollTo({top:7*innerHeight,behavior:"smooth"})};
+init(0);
+
+// ---------- voice assistant (chat + speech) ----------
+var labReady=true;
+(()=>{const box=$("cmsgs"),inp=$("cin"),hist=[];let busy=false;
+const NAME={en:"English",hi:"Hindi",pa:"Pahadi (Garhwali/Kumaoni style, written in Devanagari)"};
+const SYS=()=>`You are the friendly voice assistant of the PLAS-STICK student science website and its interactive touch lab. Detect the language of the user's latest message and reply in it (English, Hindi, or Pahadi). If the user writes in Devanagari and the selected language is Pahadi, reply in simple Garhwali/Kumaoni-style Pahadi using easy Hindi words wherever unsure; otherwise Hindi. If unclear, use ${NAME[lang]}. Keep replies to 2-4 short, plain sentences a village family would understand. Facts of the project: PLAS-STICK is a low-cost, natural idea for families who cannot afford expensive microplastic filters. Tamarind seeds are sun-dried, roasted lightly and ground into a fine dry powder (NO dough). The dry powder is sprinkled straight into the water and stirred; its natural mucilage binds microplastics and impurities into small balls/flocs on the surface. ${useIron?"Fine iron powder is then added and swirled so it binds to the balls; a strong magnet pulls the iron-bound balls out. That is why iron and a magnet are used: plain tamarind alone is not attracted by a magnet.":"In this version no iron powder is used, so the magnet step is only a simplified demo: a plain magnet does not attract tamarind, so in real life the balls would be skimmed or strained out by hand."} Then the water is strained through a cloth or strainer. It needs no electricity and costs very little (the lab shows an example estimate with editable prices). It supports UN SDG 6. Honesty rules: this is an educational student prototype and a simulation, not a certified drinking-water treatment; real water must be tested and experts consulted before drinking it; never promise to cure illness. If you do not know something, say so. If the user is in the lab, guide them step by step with the touch gestures (swipe, drag, press and hold, circle).`;
+function bub(s,c){const d=document.createElement("div");d.className="bb "+c;d.textContent=s;box.appendChild(d);box.scrollTop=box.scrollHeight;return d}
+async function send(text){text=(text||inp.value).trim();if(!text||busy)return;inp.value="";bub(text,"u");hist.push({role:"user",content:text});const out=bub("…","a");busy=true;
+ try{const sample=await claude.use("sample");if(!sample){out.textContent=UI[lang].unavail;busy=false;return}
+  const msgs=hist.map((m,i)=>i===0?{role:"user",content:SYS()+"\n\nUser: "+m.content}:m);
+  const r=await sample(msgs,{modelTier:"quick",cache:false,onText:({text})=>{out.textContent=text;box.scrollTop=box.scrollHeight}});
+  out.textContent=r.text;hist.push({role:"assistant",content:r.text});speak(r.text)}
+ catch(e){out.textContent=e&&e.code==="not_granted"?UI[lang].unavail:UI[lang].err}busy=false}
+$("csend").onclick=()=>send();inp.onkeydown=e=>{if(e.key==="Enter")send()};
+$("cmic").onclick=()=>{if(!SR){toast("Voice needs Chrome or Edge");return}try{const r=new SR();r.lang=LC[lang];r.interimResults=false;r.onresult=e=>{const tx=e.results[0][0].transcript;if(!cmd(tx))send(tx)};r.start();toast("🎤 …")}catch(e){}};
+})();
+
+</script>
+</body>
+</html>
